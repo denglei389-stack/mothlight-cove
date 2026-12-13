@@ -1,15 +1,13 @@
 // Hand-in program for Mothlight Cove (Node 22, standard library only).
-// Copies game/ beside this file into the output directory, restores the four
-// screenshots from the base64 text twins kept in screenshots/ (the route the
-// repository was uploaded through carries text only, so each .jpg travels as
-// a .jpg.b64 sibling and is decoded back here), then writes dossier.json
-// with the vendored make.fun library. Deterministic: same input, same bytes.
+// Copies game/ and screenshots/ beside this file into the output directory,
+// then writes dossier.json with the vendored make.fun library.
+// Deterministic: same input, same bytes.
 //
 // Serve the game locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,23 +21,6 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
-
-// Screenshots travel as base64 text twins; decode each one back to its JPEG
-// and drop the twin from the output so only the images are handed in. A JPEG
-// already present beside its twin (a local checkout) is left as it is.
-const shotsOut = join(out, 'screenshots');
-let decoded = 0;
-for (const name of readdirSync(shotsOut).sort()) {
-  if (!name.endsWith('.jpg.b64')) continue;
-  const imageName = name.slice(0, -'.b64'.length);
-  const encoded = readFileSync(join(shotsOut, name), 'utf8').replace(/\s+/g, '');
-  writeFileSync(join(shotsOut, imageName), Buffer.from(encoded, 'base64'));
-  rmSync(join(shotsOut, name));
-  decoded++;
-}
-if (decoded > 0 && (decoded < 3 || decoded > 4)) {
-  throw new Error(`expected 3 or 4 screenshot twins, decoded ${decoded}`);
-}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
